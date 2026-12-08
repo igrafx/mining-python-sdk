@@ -224,14 +224,27 @@ class TestProject:
 
     @pytest.mark.dependency(name='project_contains_data', depends=['add_csv_file'])
     def test_project_contains_data(self):
-        """Test that the project contains data"""
-        count = 0
-        while pytest.project.nodes_datasource.__class__ != Datasource:
-            time.sleep(3)
-            count += 1
-            if count > 2000:
-                assert False, 'Timeout reached'
-        assert True
+        """Test that the project contains data once ingestion has finished.
+
+        The budget is wall clock rather than a number of iterations. Each check
+        is an API call of unpredictable duration, so counting iterations never
+        bounded the thing it was meant to bound: the count said 200 but the real
+        wait was 200 sleeps plus 200 round trips. Ten minutes is the budget this
+        test has had since PROC-5973, now expressed in seconds.
+        """
+        timeout_seconds = 600
+        poll_interval_seconds = 3
+        deadline = time.monotonic() + timeout_seconds
+
+        while True:
+            if pytest.project.nodes_datasource.__class__ == Datasource:
+                break
+            if time.monotonic() >= deadline:
+                pytest.fail(
+                    f"Ingestion did not complete within {timeout_seconds}s: the nodes "
+                    "datasource never became available."
+                )
+            time.sleep(poll_interval_seconds)
 
     @pytest.mark.dependency(depends=['project'], scope='session')
     def test_get_project_lookups(self):
