@@ -7,7 +7,11 @@ name: Upload tagged SDK Package to PyPi
 on:
   push:
     tags:
-     - '*'
+      # Release tags only. A PyPI upload can never be replaced or re-uploaded,
+      # so an accidental tag push must not be able to publish. Tags are bare
+      # X.Y.Z with no v prefix, which the `poetry version ${{ github.ref_name }}`
+      # step below depends on.
+      - '[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   build-n-publish:
