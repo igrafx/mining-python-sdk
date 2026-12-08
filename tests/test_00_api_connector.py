@@ -52,16 +52,22 @@ class TestAPIConnector:
 
     @patch('igrafx_mining_sdk.api_connector.req')
     def test_login_http_error_non_bad_request(self, mock_req):
-        """Test that __login returns None on non-Bad Request HTTPError"""
+        """Test that __login raises on a non-Bad Request HTTPError, naming the status.
+
+        This previously asserted that __login returned None. Returning None left
+        token_header set to None, so the failure did not surface here: it surfaced
+        on the first real request as an unrelated TypeError, far from its cause.
+        """
         mock_response = MagicMock()
         mock_response.reason = "Forbidden"
+        mock_response.status_code = 403
         mock_response.raise_for_status.side_effect = req.exceptions.HTTPError(response=mock_response)
         mock_req.post.return_value = mock_response
         mock_req.exceptions = req.exceptions
 
         conn = _make_connector()
-        result = conn._APIConnector__login()
-        assert result is None
+        with pytest.raises(Exception, match="failed with HTTP status 403"):
+            conn._APIConnector__login()
 
     # --- get_request 401 retry ---
 
