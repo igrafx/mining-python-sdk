@@ -276,7 +276,23 @@ The SDK is published to two places. They are not independent, and the conda one 
 
 ### PyPI
 
-Pushing a tag triggers the `pypi_release` workflow, which builds and uploads to PyPI. The PyPI project has more than one Owner, so a release is never gated on a single person.
+**Tag format: bare `X.Y.Z`, with no `v` prefix.** For example `2.38.1`, not `v2.38.1`.
+
+This is not cosmetic. The release workflow runs `poetry version ${{ github.ref_name }}`, which takes the tag text as the version verbatim, so a `v` prefix would produce an invalid version. The workflow's trigger is `'[0-9]+.[0-9]+.[0-9]+'`, so a tag in any other shape is simply ignored and publishes nothing.
+
+That restriction is deliberate. **A PyPI upload can never be replaced, re-uploaded, or corrected.** The trigger used to be `'*'`, meaning any tag pushed to the repository published a release. Deleting a tag afterwards does not unpublish the version, and the version number is burned permanently even if the release is yanked.
+
+To cut a release:
+
+1. Make sure `version` in `pyproject.toml` is the version you intend to publish, and that `poetry.lock` is in step (`poetry lock`).
+2. Merge to `dev`.
+3. Tag that commit `X.Y.Z` and push the tag.
+4. Watch the `Upload tagged SDK Package to PyPi` workflow. If it did not start, the tag was not version-shaped.
+5. Once it is on PyPI, follow the conda-forge section below. conda is not automatic.
+
+The build is `poetry-core` only. There is no `setup.py`: it was removed because it was never executed by the build, and nothing should reintroduce a second build path.
+
+The PyPI project has more than one Owner, so a release is never gated on a single person.
 
 ### conda-forge
 
