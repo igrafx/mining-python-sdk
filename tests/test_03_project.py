@@ -246,6 +246,14 @@ class TestProject:
                 )
             time.sleep(poll_interval_seconds)
 
+    @pytest.mark.xfail(
+        strict=True,
+        reason="The /pub/lookups/<id> route is not served by the target deployment. A GET returns "
+               "405 with Allow: OPTIONS, which is this API's response for any unrouted path: a "
+               "route invented for the purpose answers identically, while /version and /projects "
+               "answer 200. It is not the HTTP 432 'not ready' case either. Strict, so that this "
+               "marker fails the build once the endpoint is restored and must then be removed.",
+    )
     @pytest.mark.dependency(depends=['project'], scope='session')
     def test_get_project_lookups(self):
         """Test that the project lookups list can be returned"""
@@ -320,6 +328,23 @@ class TestProject:
         with patch.object(Project, 'column_mapping_exists', new_callable=PropertyMock, return_value=True):
             with pytest.raises(ValueError, match="Nested lists should be of type"):
                 project.get_column_mapping()
+
+    def test_get_project_lookups_returns_payload(self, api_connector):
+        """Test that get_project_lookups returns the decoded payload.
+
+        Offline: the live test above cannot run while the route is missing from
+        the deployment, and without this the method would go untested entirely.
+        """
+        payload = [{
+            "name": "be755cbe_excluded_cases",
+            "description": "string",
+            "usage": "SELECT LOOKUP(graphkey, 'be755cbe_variants')",
+        }]
+        api_connector.get_request.return_value.json.return_value = payload
+        project = Project("test_id", api_connector)
+
+        assert project.get_project_lookups() == payload
+        api_connector.get_request.assert_called_once_with("/lookups/test_id")
 
     def test_add_file_error_status(self, api_connector):
         """Test that add_file raises Exception when status code is not 201"""
