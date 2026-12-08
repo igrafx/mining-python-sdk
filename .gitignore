@@ -9,7 +9,6 @@ igrafx_mining_sdk/.idea
 igrafx_mining_sdk/.pytest_cache
 igrafx_mining_sdk/dist
 igrafx_mining_sdk/build
-igrafx_mining_sdk/igrafx_mining_sdk/__pycache__
 venv
 .DS_Store
 igrafx_mining_sdk/test.py
@@ -18,7 +17,6 @@ pyvenv.cfg
 /dist
 /build
 /.pytest_cache
-tests/__pycache__
 .env
 CONTRIBUTE.md
 CHANGELOG.md
@@ -31,3 +29,14 @@ htmlcov/
 .coverage
 coverage.xml
 
+# Python bytecode (replaces the old per-directory entries)
+__pycache__/
+
+# Local scratch scripts: these have held live workgroup credentials
+/test.py
+
+# Editor backup files
+*~
+
+# Claude Code session files
+.claude/
