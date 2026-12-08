@@ -12,7 +12,12 @@ packages = [{ include = "igrafx_mining_sdk" }]
 include = ["igrafx_mining_sdk/jars/*",
            "LICENSE",
            "LICENSES/Apache-2.0.txt",
-           "tests/test_01_column_mapping.py",
+           # Shipped so the conda-forge recipe can run a real test against the
+           # published sdist. The path was tests/test_01_column_mapping.py,
+           # which stopped existing when the tests were renumbered, so nothing
+           # under tests/ had been shipped since.
+           "tests/conftest.py",
+           "tests/test_02_column_mapping.py",
 ]
 
 [tool.poetry.dependencies]
@@ -29,7 +34,7 @@ python-dotenv = "1.2.2"
 urllib3 = ">=2.5.0,<3.0.0"
 pip = "26.0.1"
 jaydebeapi = "^1.2.3"
-jpype1 = "1.5.0"
+jpype1 = ">=1.5.0,<2.0.0"
 
 # Jupyter kernel for the demo notebooks under notebooks/.
 # Kept out of the runtime dependencies on purpose: installing the SDK must not
