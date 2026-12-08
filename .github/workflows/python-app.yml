@@ -82,7 +82,7 @@ jobs:
 
     - name: Pytest Coverage Comment
       if: always() && github.event_name == 'pull_request'
-      uses: MishaKav/pytest-coverage-comment@main
+      uses: MishaKav/pytest-coverage-comment@4cfb48edc8f875ac019afdcfd97c48d78ad2b723  # v1.13.1
       with:
         pytest-coverage-path: coverage.txt
         junitxml-path: pytest.xml
@@ -93,7 +93,7 @@ jobs:
 
     - name: Update Coverage Badge
       if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master')
-      uses: MishaKav/pytest-coverage-comment@main
+      uses: MishaKav/pytest-coverage-comment@4cfb48edc8f875ac019afdcfd97c48d78ad2b723  # v1.13.1
       with:
         pytest-coverage-path: coverage.txt
         badge-title: Coverage
