@@ -132,3 +132,43 @@ class TestDatasource:
         ds.close_ds_connection()
         assert ds._connection is None
         assert ds._closed is True
+
+    # --- load_dataframe limit handling ---
+    # load_limit reaches the query text directly, so these cover what is allowed
+    # to get there. Offline: request is replaced so the SQL can be inspected.
+
+    def test_load_dataframe_without_limit(self):
+        """Test that load_dataframe builds an unlimited query when no limit is given"""
+        ds = Datasource("tbl", "druid", MagicMock())
+        ds.request = MagicMock()
+        ds.load_dataframe()
+        ds.request.assert_called_once_with('SELECT * FROM "tbl"')
+
+    def test_load_dataframe_coerces_limit(self):
+        """Test that the limit reaches the query as an integer, including from a numeric string"""
+        ds = Datasource("tbl", "druid", MagicMock())
+        ds.request = MagicMock()
+
+        ds.load_dataframe(load_limit=10)
+        ds.request.assert_called_once_with('SELECT * FROM "tbl" LIMIT 10')
+
+        ds.request.reset_mock()
+        ds.load_dataframe(load_limit="25")
+        ds.request.assert_called_once_with('SELECT * FROM "tbl" LIMIT 25')
+
+    def test_load_dataframe_rejects_non_integer_limit(self):
+        """Test that a load limit which is not an integer is rejected before reaching the SQL"""
+        ds = Datasource("tbl", "druid", MagicMock())
+        ds.request = MagicMock()
+        for bad_limit in ['5; DROP TABLE "tbl"', "abc", object(), []]:
+            with pytest.raises(ValueError, match="must be an integer"):
+                ds.load_dataframe(load_limit=bad_limit)
+        ds.request.assert_not_called()
+
+    def test_load_dataframe_rejects_negative_limit(self):
+        """Test that a negative load limit is rejected"""
+        ds = Datasource("tbl", "druid", MagicMock())
+        ds.request = MagicMock()
+        with pytest.raises(ValueError, match="must not be negative"):
+            ds.load_dataframe(load_limit=-1)
+        ds.request.assert_not_called()
