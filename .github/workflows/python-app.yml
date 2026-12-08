@@ -29,10 +29,13 @@ jobs:
     steps:
     - uses: actions/checkout@v5
 
-    - name: Set up Python 3.11.9
+    - name: Set up Python 3.11
       uses: actions/setup-python@v6
       with:
-        python-version: "3.11.9"
+        # Minor version only. Pinning the patch (3.11.9) broke both this
+        # workflow and the release workflow once ubuntu-latest moved to
+        # Ubuntu 26.04, for which no 3.11.9 build is published.
+        python-version: "3.11"
 
     - name: Install Poetry
       run: |
