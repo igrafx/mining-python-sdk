@@ -143,10 +143,7 @@ class Project:
     def get_project_lookups(self):
         """Returns available list of lookups for the project"""
 
-        response_lookups = self.api_connector.get_request(f"/lookups/{self.id}").json()
-        print(response_lookups)
-
-        return response_lookups
+        return self.api_connector.get_request(f"/lookups/{self.id}").json()
 
     def get_project_variants(self, page_index: int, limit: int, search: str = None):
         """Returns the project variants

@@ -68,14 +68,22 @@ class APIConnector:
             return {"Authorization": "Bearer " + response.json()["access_token"]}
 
         except req.exceptions.HTTPError as error:
-            print(f"HTTP Error occurred: {error}")
-            if error.response.reason == 'Bad Request':
+            if error.response is not None and error.response.reason == 'Bad Request':
                 raise Exception("Invalid login credentials. \n\nTo check your credentials,"
                                 "please go to the Process Explorer 360.\n"
                                 "When on the platform, go to the workgroup settings and on the Open API tab and "
                                 "check that the correct credentials have been entered.\n\n"
                                 "There, you can find your workgroups ID and secret key "
-                                "and the API and authentication url.")
+                                "and the API and authentication url.") from error
+            # Any other HTTP error used to fall through here returning None, which left
+            # token_header as None and made every later request fail with an unrelated
+            # TypeError far from the real cause. Fail here instead, with the status.
+            status = error.response.status_code if error.response is not None else "unknown"
+            raise Exception(
+                f"Authentication against {login_url} failed with HTTP status {status}. "
+                "The credentials may be valid but the authentication service is not "
+                "reachable or is returning an error."
+            ) from error
 
     def get_request(self, route, *, params=None, nblasttries=0, maxtries=3):
         """Does an HTTP GET request to the Mining Public API by simply taking the route and eventual parameters
@@ -96,7 +104,8 @@ class APIConnector:
             if response.status_code == 401:  # Only possible if the token has expired
                 if nblasttries < maxtries:
                     self.token_header = self.__login()
-                    self.get_request(route, params=params, nblasttries=nblasttries + 1, maxtries=maxtries)
+                    return self.get_request(route, params=params,
+                                            nblasttries=nblasttries + 1, maxtries=maxtries)
                 else:
                     raise InvalidRouteError()
             response.raise_for_status()
@@ -141,13 +150,14 @@ class APIConnector:
             if response.status_code == 401:  # Only possible if the token has expired
                 if nblasttries < maxtries:
                     self.token_header = self.__login()
-                    self.post_request(route,
-                                      json=json,
-                                      files=files,
-                                      data=data,
-                                      headers=headers,
-                                      nblasttries=nblasttries + 1,
-                                      maxtries=maxtries)
+                    return self.post_request(route,
+                                             params=params,
+                                             json=json,
+                                             files=files,
+                                             data=data,
+                                             headers=headers,
+                                             nblasttries=nblasttries + 1,
+                                             maxtries=maxtries)
                 else:
                     raise InvalidRouteError()
             response.raise_for_status()
@@ -174,7 +184,7 @@ class APIConnector:
             if response.status_code == 401:  # Only possible if the token has expired
                 if nblasttries < maxtries:
                     self.token_header = self.__login()
-                    self.delete_request(route, nblasttries=nblasttries + 1, maxtries=maxtries)
+                    return self.delete_request(route, nblasttries=nblasttries + 1, maxtries=maxtries)
                 else:
                     raise InvalidRouteError()
             response.raise_for_status()
@@ -202,7 +212,8 @@ class APIConnector:
             if response.status_code == 401:  # Only possible if the token has expired
                 if nblasttries < maxtries:
                     self.token_header = self.__login()
-                    self.put_request(route, params=params, nblasttries=nblasttries + 1, maxtries=maxtries)
+                    return self.put_request(route, params=params,
+                                            nblasttries=nblasttries + 1, maxtries=maxtries)
                 else:
                     raise InvalidRouteError()
             response.raise_for_status()

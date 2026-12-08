@@ -245,6 +245,8 @@ An example of what will be returned is the following:
 
 You may then use the **lookups** as you desire.
 
+> Not every deployment serves this route. Where it is absent the API answers `405`, and because the SDK hands back the response rather than raising, that surfaces as a `JSONDecodeError` rather than a clear status.
+
 The project can also be ``deleted``:
 ````python
 my_project.delete_project()

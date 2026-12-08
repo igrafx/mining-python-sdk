@@ -66,7 +66,16 @@ class Datasource:
         """
         sqlreq = f'SELECT * FROM "{self.name}"'
         if load_limit is not None:
-            sqlreq += f' LIMIT {load_limit}'
+            # Coerced rather than interpolated as given: load_limit reaches the query
+            # text directly, so anything that is not an integer would be injected
+            # verbatim into the SQL.
+            try:
+                limit = int(load_limit)
+            except (TypeError, ValueError):
+                raise ValueError(f"load_limit must be an integer, got {load_limit!r}")
+            if limit < 0:
+                raise ValueError(f"load_limit must not be negative, got {limit}")
+            sqlreq += f' LIMIT {limit}'
         return self.request(sqlreq)
 
     @property
