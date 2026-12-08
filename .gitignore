@@ -38,5 +38,15 @@ __pycache__/
 # Editor backup files
 *~
 
-# Claude Code session files
-.claude/
+# Claude Code local session state. Deliberately NOT the whole .claude/
+# directory: .claude/skills/ holds project skills that are committed and
+# documented in CONTRIBUTING.md, and a blanket rule silently blocks adding more.
+.claude/settings.local.json
+.claude/worktrees/
+.claude/projects/
+
+# setuptools build artefacts. The build backend is poetry-core; these are
+# produced by stray `pip install -e .` style invocations and must not be
+# committed. A stale one was tracked for a long time declaring version 2.24.2
+# and an Apache licence, neither of which matched the project.
+*.egg-info/
