@@ -38,21 +38,22 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install poetry
-        poetry cache clear . --all -q
-        poetry install
 
     - name: Install project dependencies
+      # --with dev brings in the pinned flake8. This used to be a separate
+      # `poetry add --group dev flake8` step, which rewrote pyproject.toml and
+      # poetry.lock during the build and picked a different flake8 each run.
       run: |
-        poetry install
+        poetry install --with dev
 
-    - name: Install Flake8
-      run: |
-        poetry add --group dev flake8
-
-    - name: Set up JDK 8
+    - name: Set up JDK 17
       uses: actions/setup-java@v5
       with:
-        java-version: '8'
+        # jpype1 is resolved as >=1.5.0,<2.0.0 and the lockfile now pins 1.8.1,
+        # which requires Java 9 or later. CI previously used JDK 8, which 1.8.x
+        # cannot start, and which no longer matches what a user installing from
+        # PyPI gets. 17 is an LTS and matches the KNIME Analytics Platform runtime.
+        java-version: '17'
         distribution: 'zulu'
 
     - name: Lint with flake8

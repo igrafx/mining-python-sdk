@@ -46,6 +46,16 @@ optional = true
 [tool.poetry.group.notebooks.dependencies]
 ipykernel = "^7.3.0"
 
+# Linting. Installed in CI with `poetry install --with dev`. CI previously ran
+# `poetry add --group dev flake8`, which rewrote pyproject.toml and poetry.lock
+# during the build and resolved a different flake8 on every run, so the lint was
+# neither reproducible nor lockfile-clean.
+[tool.poetry.group.dev]
+optional = true
+
+[tool.poetry.group.dev.dependencies]
+flake8 = "7.5.0"
+
 [tool.poetry.group.test.dependencies]
 pytest = "^8.3.0"
 pytest-dependency = "0.6.1"
