@@ -22,8 +22,16 @@ include = ["igrafx_mining_sdk/jars/*",
 
 [tool.poetry.dependencies]
 python = ">=3.11.0"
-requests = "2.32.5"
+# Exact, and mirrored by the KNIME connector's pixi.toml conda pin
+# (requests = "2.34.2.*"). pixi resolves conda before pypi, so a version the
+# connector does not pin to the same value cannot be installed there.
+# 2.32.5 carried GHSA advisory PYSEC-2026 (fixed in 2.33.0).
+requests = "2.34.2"
 pydruid = "0.6.9"
+# The range stays wide for standalone installs, but knime-python-base hard
+# pins pandas to 2.0.x and numpy to 1.26.x on every build, including the
+# current one. Under KNIME only those resolve, so the floors must not rise
+# above them however far the upper bound moves.
 pandas = ">=2.0.3,<4.0.0"
 SQLAlchemy = "2.0.48"
 # Upper bound tracks the KNIME Mining connector's pin, not a known
@@ -31,8 +39,11 @@ SQLAlchemy = "2.0.48"
 networkx = ">=3.3.0,<3.6.1"
 numpy = ">=1.25.0,<3.0.0"
 toml = "0.10.2"
-python-dotenv = "1.2.2"
-urllib3 = ">=2.5.0,<3.0.0"
+python-dotenv = "1.2.4"
+# Floor raised from 2.5.0: four high-severity advisories affect everything
+# below 2.8.0. The KNIME connector pins urllib3 = "2.8.0.*" in conda, which
+# this range must accept.
+urllib3 = ">=2.8.0,<3.0.0"
 jaydebeapi = "^1.2.3"
 jpype1 = ">=1.5.0,<2.0.0"
 
@@ -44,7 +55,7 @@ jpype1 = ">=1.5.0,<2.0.0"
 optional = true
 
 [tool.poetry.group.notebooks.dependencies]
-ipykernel = "^7.3.0"
+ipykernel = "^7.4.0"
 
 # Linting. Installed in CI with `poetry install --with dev`. CI previously ran
 # `poetry add --group dev flake8`, which rewrote pyproject.toml and poetry.lock
@@ -57,10 +68,11 @@ optional = true
 flake8 = "7.5.0"
 
 [tool.poetry.group.test.dependencies]
-pytest = "^8.3.0"
+# 9.0.3 is the floor for a medium-severity advisory affecting all of 8.x.
+pytest = "^9.2.0"
 pytest-dependency = "0.6.1"
-pytest-mock = "3.15.1"
-pytest-cov = "^6.0"
+pytest-mock = "3.17.0"
+pytest-cov = "^7.1.0"
 
 [tool.coverage.run]
 source = ["igrafx_mining_sdk"]
