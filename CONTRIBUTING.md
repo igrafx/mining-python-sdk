@@ -28,6 +28,7 @@ and give an overall better experience to all parties involved. We appreciate you
 - [Styleguide](#styleguide)
 - [Git Commit Guidelines](#git-commit-guidelines)
 - [Updating Dependencies](#updating-dependencies)
+- [Releasing](#releasing)
 - [License](#license)
 
 ## How Can I Contribute?
@@ -268,6 +269,52 @@ The skill will:
 7. Run `poetry lock`, `poetry install`, and `pytest` to validate the changes.
 
 > **Note:** The skill does not modify the KNIME connector's `pixi.toml`. After updating the SDK, you should separately update the connector's dependencies to match.
+
+## Releasing
+
+The SDK is published to two places. They are not independent, and the conda one is not automatic.
+
+### PyPI
+
+**Tag format: bare `X.Y.Z`, with no `v` prefix.** For example `2.38.1`, not `v2.38.1`.
+
+This is not cosmetic. The release workflow runs `poetry version ${{ github.ref_name }}`, which takes the tag text as the version verbatim, so a `v` prefix would produce an invalid version. The workflow's trigger is `'[0-9]+.[0-9]+.[0-9]+'`, so a tag in any other shape is simply ignored and publishes nothing.
+
+That restriction is deliberate. **A PyPI upload can never be replaced, re-uploaded, or corrected.** The trigger used to be `'*'`, meaning any tag pushed to the repository published a release. Deleting a tag afterwards does not unpublish the version, and the version number is burned permanently even if the release is yanked.
+
+To cut a release:
+
+1. Make sure `version` in `pyproject.toml` is the version you intend to publish, and that `poetry.lock` is in step (`poetry lock`).
+2. Merge to `dev`.
+3. Tag that commit `X.Y.Z` and push the tag.
+4. Watch the `Upload tagged SDK Package to PyPi` workflow. If it did not start, the tag was not version-shaped.
+5. Once it is on PyPI, follow the conda-forge section below. conda is not automatic.
+
+The build is `poetry-core` only. There is no `setup.py`: it was removed because it was never executed by the build, and nothing should reintroduce a second build path.
+
+The PyPI project has more than one Owner, so a release is never gated on a single person.
+
+### conda-forge
+
+conda-forge builds from the **published PyPI sdist**, through the [igrafx-mining-sdk-feedstock](https://github.com/conda-forge/igrafx-mining-sdk-feedstock). It is a separate repository outside the `igrafx` organisation, with its own maintainer list.
+
+Once a release reaches PyPI, the `regro-cf-autotick-bot` opens a pull request on the feedstock bumping the version. **That pull request is not safe to merge unreviewed.** The bot rewrites only the `source` section and the build number. It never touches `requirements`, so each bump carries the previous release's dependency pins forward unchanged.
+
+This is how the feedstock came to sit at 2.34.2 for two years while `run:` drifted into direct contradiction with the package: five pins with no overlap at all, and `jaydebeapi` and `jpype1` missing entirely, which are the JDBC bridge the bundled Avatica jar runs on. Four bot pull requests accumulated unmerged, and the bot stops proposing new ones once three are open, so it went quiet and the silence looked like nothing to do.
+
+**Owner of the feedstock's bot pull requests: `fabricebaranski`.**
+
+Owning them means, for each bot pull request:
+
+1. Compare the recipe's `run:` section against the release's real metadata (`Requires-Dist` in the built wheel), not against the previous recipe.
+2. Push any dependency corrections **onto the bot's branch**, rather than opening a separate pull request. This is the documented conda-forge workflow.
+3. If you edit the pull request, strip `[bot-automerge]` from its title.
+4. Merge once CI is green, and confirm the package actually appears on anaconda.org afterwards. Appearing in the upload log is not the same as being installable: the channel index takes time to regenerate.
+5. Never let three bot pull requests sit open. That is the threshold at which the bot stops proposing updates entirely.
+
+The feedstock is configured with `bot.inspection: hint-grayskull`, so the bot comments on each version pull request with the requirements Grayskull derives from the release. Treat that comment as a prompt for step 1, not as a substitute for it.
+
+Keep at least two people on the feedstock's `recipe-maintainers` list, for the same reason PyPI has more than one Owner.
 
 ## License
 
